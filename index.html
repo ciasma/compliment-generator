@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compliment Generator</title>
+    
+    <!-- Google Fonts: Nunito (Compliment Text) & Lato (UI/Button Text) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ==========================================================================
+           CSS Variables & Design Tokens
+           ========================================================================== */
+        :root {
+            --bg-color: #F8F9FA;           /* Light Gray */
+            --text-primary: #212529;       /* Charcoal */
+            --accent-primary: #FF6B6B;     /* Living Coral */
+            --accent-secondary: #FFD166;   /* Sunny Yellow */
+            --card-bg: rgba(255, 255, 255, 0.92); /* Slightly translucent crisp white */
+            --text-muted: #6C757D;         /* Subtle Gray for Subtitle */
+            
+            --font-compliment: 'Nunito', sans-serif;
+            --font-ui: 'Lato', sans-serif;
+        }
+
+        /* ==========================================================================
+           Base Reset & Typography
+           ========================================================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(-45deg, #F8F9FA, #FFE5EC, #FFF3D1, #E0F7FA);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: var(--text-primary);
+            font-family: var(--font-ui);
+            min-height: 100vh;
+            overflow-x: hidden;
+            
+            /* Flexbox to center content vertically and horizontally */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+            position: relative;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Subtle floating background emojis */
+        .bg-emoji {
+            position: fixed;
+            font-size: 2rem;
+            opacity: 0.25;
+            user-select: none;
+            pointer-events: none;
+            animation: floatAround 8s ease-in-out infinite;
+            z-index: 0;
+        }
+        .bg-emoji:nth-child(1) { top: 10%; left: 10%; animation-delay: 0s; font-size: 2.5rem; }
+        .bg-emoji:nth-child(2) { top: 20%; right: 12%; animation-delay: 2s; font-size: 2rem; }
+        .bg-emoji:nth-child(3) { bottom: 15%; left: 15%; animation-delay: 4s; font-size: 2.8rem; }
+        .bg-emoji:nth-child(4) { bottom: 12%; right: 10%; animation-delay: 1s; font-size: 2.2rem; }
+        .bg-emoji:nth-child(5) { top: 50%; left: 5%; animation-delay: 3s; font-size: 1.8rem; }
+        .bg-emoji:nth-child(6) { top: 55%; right: 6%; animation-delay: 5s; font-size: 2.4rem; }
+
+        @keyframes floatAround {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(12deg); }
+        }
+
+        /* ==========================================================================
+           Layout & Card Container (Taller Portrait Orientation & Fixed Height)
+           ========================================================================== */
+        .container {
+            width: 100%;
+            max-width: 400px; /* Narrower width for a taller vertical feel */
+            position: relative;
+            z-index: 1;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            border-radius: 28px;
+            padding: 3rem 2rem;
+            text-align: center;
+            height: 540px; /* Fixed height so the box never resizes */
+            
+            /* Subtle box-shadow for depth */
+            box-shadow: 0 20px 45px rgba(33, 37, 41, 0.1),
+                        0 4px 12px rgba(255, 107, 107, 0.08);
+            
+            /* Flexbox column layout pushing header to top, button to bottom */
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Decorative top gradient accent bar inside the card */
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary), #4ECDC4);
+        }
+
+        .subtitle {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 0.75rem;
+        }
+
+        .emoji-badge {
+            font-size: 3rem;
+            display: inline-block;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.08));
+        }
+
+        .emoji-badge.pop {
+            transform: scale(1.35) rotate(12deg);
+        }
+
+        /* ==========================================================================
+           Compliment Display Area
+           ========================================================================== */
+        .compliment-box {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem 0.25rem;
+            overflow: hidden;
+        }
+
+        .compliment-text {
+            font-family: var(--font-compliment);
+            font-size: 1.55rem;
+            font-weight: 700;
+            line-height: 1.45;
+            color: var(--text-primary);
+            
+            /* Smooth fade transition when text updates */
+            transition: opacity 0.25s ease-in-out, transform 0.25s ease-in-out;
+        }
+
+        .compliment-text.fade-out {
+            opacity: 0;
+            transform: translateY(-10px) scale(0.96);
+        }
+
+        /* ==========================================================================
+           Interactive Button
+           ========================================================================== */
+        .card-footer {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .btn {
+            width: 100%;
+            font-family: var(--font-ui);
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #FFFFFF;
+            background: linear-gradient(135deg, var(--accent-primary), #FF8E8E);
+            border: none;
+            border-radius: 50px;
+            padding: 1rem 2rem;
+            cursor: pointer;
+            
+            /* Smooth color and transform transition on hover/active */
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 18px rgba(255, 107, 107, 0.35);
+        }
+
+        .btn:hover {
+            background: linear-gradient(135deg, var(--accent-secondary), #FFE08A);
+            color: var(--text-primary); /* High contrast charcoal text on yellow */
+            box-shadow: 0 8px 22px rgba(255, 209, 102, 0.5);
+            transform: translateY(-3px);
+        }
+
+        .btn:active {
+            transform: translateY(0) scale(0.98);
+            box-shadow: 0 2px 8px rgba(255, 209, 102, 0.4);
+        }
+
+        .counter {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        /* Burst sparkle particle animation */
+        .sparkle {
+            position: fixed;
+            pointer-events: none;
+            font-size: 1.25rem;
+            z-index: 10;
+            animation: burst 0.8s ease-out forwards;
+        }
+
+        @keyframes burst {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(var(--tx), var(--ty)) scale(1.2) rotate(var(--rot));
+            }
+        }
+
+        /* ==========================================================================
+           Responsive Design (Mobile Adjustments)
+           ========================================================================== */
+        @media (max-width: 480px) {
+            .card {
+                padding: 2.5rem 1.5rem;
+                height: 490px; /* Fixed slightly shorter height for small screens */
+            }
+
+            .compliment-text {
+                font-size: 1.35rem;
+            }
+
+            .emoji-badge {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Decorative floating background emojis -->
+    <div class="bg-emoji">✨</div>
+    <div class="bg-emoji">🌈</div>
+    <div class="bg-emoji">💛</div>
+    <div class="bg-emoji">🌟</div>
+    <div class="bg-emoji">😊</div>
+    <div class="bg-emoji">🎉</div>
+
+    <main class="container">
+        <div class="card">
+            <header class="card-header">
+                <span class="subtitle">Daily Dose of Positivity</span>
+                <span id="emoji-badge" class="emoji-badge" aria-hidden="true">✨</span>
+            </header>
+
+            <!-- Text area to display the compliment -->
+            <section class="compliment-box" aria-live="polite">
+                <p id="compliment-text" class="compliment-text">
+                    Click the button below to brighten your day!
+                </p>
+            </section>
+
+            <!-- Action button -->
+            <footer class="card-footer">
+                <button id="generate-btn" class="btn">
+                    Get a New Compliment
+                </button>
+                <span id="counter" class="counter">Compliment #0 of 100</span>
+            </footer>
+        </div>
+    </main>
+
+    <script>
+        /**
+         * Compliment Generator Application
+         * Selects and displays a random compliment from 100 unique entries
+         * without repeating any compliment until all 100 have been seen.
+         */
+
+        // Array containing 100 unique, warm, and funny (family-friendly) compliments
+        const compliments = [
+            "You have a remarkable way of making the people around you feel genuinely valued.",
+            "Your creativity and perspective bring something truly special to every room you enter.",
+            "If you were a vegetable, you’d be a cute-cumber.",
+            "You are stronger, wiser, and more resilient than you realize.",
+            "Your smile has the quiet power to turn someone's entire day around.",
+            "You’re basically a human cup of hot chocolate on a snowy day.",
+            "You handle challenges with a grace and determination that is genuinely inspiring.",
+            "The kindness you show others leaves a lasting, positive mark on the world.",
+            "If positivity were a superpower, you’d have your own comic book series.",
+            "You have a great sense of humor and know how to bring lightness to any moment.",
+            "Your curiosity and willingness to learn make you endlessly interesting.",
+            "You are doing a fantastic job, even on the days when it feels like you're just getting by.",
+            "You’re the human equivalent of finding an extra fry at the bottom of the bag.",
+            "People feel safe and comfortable being themselves around you—that is a rare gift.",
+            "Your attention to detail and dedication truly shine through in everything you do.",
+            "The world is a noticeably brighter and warmer place because you are in it.",
+            "You have the best laugh—it’s scientifically proven to boost moods within a 10-foot radius.",
+            "If you were a scented candle, you’d be 'Freshly Baked Cookies and Good Vibes.'",
+            "Your energy is contagious in the very best way.",
+            "You have impeccable taste in almost everything (especially reading this compliment).",
+            "You are more fun than bubble wrap.",
+            "Your thoughtfulness doesn’t go unnoticed—people truly appreciate how much you care.",
+            "You could probably make a traffic jam feel like a mini road trip concert.",
+            "Your brain is full of great ideas waiting to happen.",
+            "You’re like a four-leaf clover: hard to find and lucky to have around.",
+            "You bring out the best in other people just by being yourself.",
+            "Even when life throws lemons at you, you make top-tier lemonade.",
+            "You’re so cool that polar bears ask you for sweater recommendations.",
+            "Your patience is genuinely admirable.",
+            "You have a wonderful way with words and always seem to know the right thing to say.",
+            "If kindness were a currency, you’d be a billionaire.",
+            "You are a 10/10 human being, would definitely recommend to a friend.",
+            "Your determination is inspiring—when you set your mind to something, it happens.",
+            "You’re the reason someone smiled today without even trying.",
+            "You look like the kind of person who always returns the shopping cart.",
+            "Your authenticity is refreshing in a world that loves filters.",
+            "You have the rare ability to listen with both your ears and your heart.",
+            "If you were a dog, you’d be a golden retriever with a really good haircut.",
+            "You are capable of achieving amazing things—never doubt that.",
+            "Your style is effortlessly awesome.",
+            "You’re brighter than a screen set to 100% brightness at 2 AM.",
+            "You make ordinary days feel a little more like an adventure.",
+            "Your honesty and integrity make you someone people can always count on.",
+            "If you were a pizza, you’d be a supreme—because you’ve got everything going for you.",
+            "You radiate calm, steady confidence.",
+            "The effort you put into your goals really shows.",
+            "You’re even better than a nap on a rainy Sunday afternoon.",
+            "Your enthusiasm is genuinely infectious.",
+            "You have a knack for noticing the small things that matter most.",
+            "If you were a Wi-Fi signal, you’d always have five full bars.",
+            "You are brave enough to keep trying even when things get tricky.",
+            "Your heart is bigger than a Costco-sized jar of peanut butter.",
+            "You bring so much warmth to every conversation you join.",
+            "You’re like the skip-intro button on a favorite show—pure convenience and joy.",
+            "Your optimism is a genuine superpower.",
+            "You handle awkward moments like a seasoned diplomat.",
+            "You are deeply appreciated, even if people don’t say it often enough.",
+            "If you were a dinosaur, you’d be a Gorgeous-aurus.",
+            "Your problem-solving skills are seriously impressive.",
+            "You have the exact right amount of chaos and kindness to keep life interesting.",
+            "You’re the kind of person dogs immediately trust.",
+            "Your generosity makes the world feel a lot smaller and friendlier.",
+            "You’re cooler than the other side of the pillow.",
+            "You deserve all the good things coming your way.",
+            "Your sense of fairness and empathy sets a wonderful example.",
+            "If life were a video game, you’d be the favorite playable character.",
+            "You have an awesome sense of timing and humor.",
+            "You’re proof that good people are still everywhere.",
+            "You make hard work look surprisingly graceful.",
+            "If you were a fruit, you’d be a fine-apple.",
+            "Your voice is comforting and easy to listen to.",
+            "You always know how to lift the mood in a room.",
+            "You’re the human version of getting all green lights on the way home.",
+            "Your imagination is a fantastic place.",
+            "You’ve got great instincts—trust yourself more often.",
+            "You’re more awesome than finding money in last winter’s coat pocket.",
+            "Your resilience shines brightest when things get bumpy.",
+            "You make people feel seen, heard, and understood.",
+            "If you were a superhero, your sidekick would definitely be a sassy squirrel.",
+            "Your encouragement gives others the courage to keep going.",
+            "You are wonderfully, uniquely you—and that is more than enough.",
+            "You’re sweeter than freshly spun cotton candy at a summer fair.",
+            "Your perspective helps people see things in a brand-new light.",
+            "You have a great way of turning mistakes into lessons.",
+            "If you were a sandwich, you’d be a gourmet panini.",
+            "Your dependability is one of your strongest qualities.",
+            "You’re basically sunshine in human form.",
+            "You handle change with impressive adaptability.",
+            "You’re more refreshing than a cold glass of water after mowing the lawn.",
+            "Your passions make you light up, and it’s a joy to watch.",
+            "You’re the kind of person who makes a great first impression—and an even better second one.",
+            "If you were a book, I wouldn’t be able to put you down.",
+            "Your willingness to help others speaks volumes about your character.",
+            "You have a great balance of smarts and heart.",
+            "You’re better than a snow day when you didn’t study for the test.",
+            "Your presence makes gatherings genuinely better.",
+            "You are growing and improving every single day, even when it feels slow.",
+            "If you were a cloud, you’d be the fluffy one everyone says looks like a bunny.",
+            "You have a spark that can’t be dimmed.",
+            "Never forget how genuinely awesome you are!"
+        ];
+
+        // Fun emojis to cycle through with each compliment
+        const emojis = ["✨", "😊", "🌟", "🎉", "💛", "🦄", "🌈", "🔥", "🍕", "☀️", "🎈", "🤩", "🍀", "💫", "🥰"];
+
+        // Select the DOM elements we need to interact with
+        const complimentTextElement = document.getElementById('compliment-text');
+        const emojiBadge = document.getElementById('emoji-badge');
+        const generateButton = document.getElementById('generate-btn');
+        const counterElement = document.getElementById('counter');
+
+        // Keep track of shown indices so the user sees all 100 before any repeat
+        let remainingIndices = Array.from({ length: compliments.length }, (_, i) => i);
+        let seenCount = 0;
+
+        /**
+         * Picks a random unused index from the pool, refilling once all 100 are viewed.
+         * @returns {number} A valid index within the compliments array.
+         */
+        function getRandomIndex() {
+            if (remainingIndices.length === 0) {
+                remainingIndices = Array.from({ length: compliments.length }, (_, i) => i);
+            }
+            const pickPos = Math.floor(Math.random() * remainingIndices.length);
+            return remainingIndices.splice(pickPos, 1)[0];
+        }
+
+        /**
+         * Creates a celebratory burst of mini emoji sparkles from the button.
+         * @param {MouseEvent} event - The click event for positioning.
+         */
+        function createSparkleBurst(event) {
+            const rect = generateButton.getBoundingClientRect();
+            const originX = event.clientX || (rect.left + rect.width / 2);
+            const originY = event.clientY || (rect.top + rect.height / 2);
+            const burstEmojis = ["✨", "⭐", "💖", "🎉", "🌟"];
+
+            for (let i = 0; i < 10; i++) {
+                const sparkle = document.createElement('span');
+                sparkle.className = 'sparkle';
+                sparkle.textContent = burstEmojis[Math.floor(Math.random() * burstEmojis.length)];
+                sparkle.style.left = `${originX}px`;
+                sparkle.style.top = `${originY}px`;
+
+                // Random travel direction and rotation
+                const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.5;
+                const distance = 60 + Math.random() * 80;
+                const tx = `${Math.cos(angle) * distance}px`;
+                const ty = `${Math.sin(angle) * distance - 30}px`;
+                const rot = `${(Math.random() - 0.5) * 180}deg`;
+
+                sparkle.style.setProperty('--tx', tx);
+                sparkle.style.setProperty('--ty', ty);
+                sparkle.style.setProperty('--rot', rot);
+
+                document.body.appendChild(sparkle);
+                setTimeout(() => sparkle.remove(), 800);
+            }
+        }
+
+        /**
+         * Updates the compliment display area with a smooth fade animation.
+         */
+        function displayNewCompliment(event) {
+            // Trigger sparkle burst
+            createSparkleBurst(event);
+
+            // 1. Trigger fade-out animation & emoji pop
+            complimentTextElement.classList.add('fade-out');
+            emojiBadge.classList.add('pop');
+
+            // 2. Wait for the fade-out transition to finish before swapping text
+            setTimeout(() => {
+                const index = getRandomIndex();
+                seenCount = (seenCount % compliments.length) + 1;
+
+                complimentTextElement.textContent = compliments[index];
+                emojiBadge.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                counterElement.textContent = `Compliment #${seenCount} of ${compliments.length}`;
+
+                // 3. Trigger fade-in animation
+                complimentTextElement.classList.remove('fade-out');
+                emojiBadge.classList.remove('pop');
+            }, 250); // Matches the 0.25s CSS transition duration
+        }
+
+        // Attach click event listener to the button
+        generateButton.addEventListener('click', displayNewCompliment);
+    </script>
+</body>
+</html>
